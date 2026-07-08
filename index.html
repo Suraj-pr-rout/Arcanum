@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcanum — Professional Numerology</title>
+<meta name="description" content="A premium numerology calculator: life path, destiny, compatibility, personal year and lucky details.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* ============ Design Tokens ============ */
+:root{
+  --bg:#0B0E1A;
+  --bg-2:#0E1220;
+  --surface:#131829;
+  --surface-2:#171d33;
+  --border:rgba(201,166,89,0.16);
+  --border-strong:rgba(201,166,89,0.34);
+  --gold:#C9A659;
+  --gold-bright:#E8C873;
+  --emerald:#4FA98A;
+  --emerald-bright:#6BC7A6;
+  --text:#EDE8DC;
+  --text-dim:#9096AA;
+  --text-dimmer:#6B7188;
+  --danger:#C9705A;
+  --radius:18px;
+  --radius-sm:10px;
+  --shadow:0 20px 60px rgba(0,0,0,0.45);
+  --font-display:'Cormorant Garamond', serif;
+  --font-num:'Fraunces', serif;
+  --font-body:'Inter', sans-serif;
+}
+[data-theme="light"]{
+  --bg:#F6F2E8;
+  --bg-2:#EFE9DA;
+  --surface:#FFFDF8;
+  --surface-2:#F3EEE0;
+  --border:rgba(120,90,30,0.16);
+  --border-strong:rgba(120,90,30,0.3);
+  --gold:#9C7A2E;
+  --gold-bright:#B08B36;
+  --emerald:#2E8768;
+  --emerald-bright:#1F6E52;
+  --text:#241F14;
+  --text-dim:#5C5747;
+  --text-dimmer:#8A8471;
+  --shadow:0 20px 50px rgba(90,70,30,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background .4s ease,color .4s ease;
+  position:relative;
+}
+::selection{background:var(--gold);color:#0B0E1A;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;}
+::-webkit-scrollbar{width:10px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:10px;}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+}
+
+/* ============ Background atmosphere ============ */
+.bg-field{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.bg-glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28;}
+.bg-glow.g1{width:520px;height:520px;background:var(--gold);top:-160px;left:-120px;}
+.bg-glow.g2{width:460px;height:460px;background:var(--emerald);bottom:-160px;right:-100px;opacity:.20;}
+.bg-ring{position:absolute;border:1px solid var(--border);border-radius:50%;opacity:.5;}
+.particle{position:absolute;width:3px;height:3px;background:var(--gold);border-radius:50%;opacity:.5;animation:drift 14s linear infinite;}
+@keyframes drift{
+  0%{transform:translateY(0) translateX(0);opacity:0;}
+  10%{opacity:.6;}
+  90%{opacity:.4;}
+  100%{transform:translateY(-120vh) translateX(30px);opacity:0;}
+}
+
+/* ============ Layout shells ============ */
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;}
+.container{width:100%;max-width:1120px;margin:0 auto;padding:0 24px;}
+
+/* ============ Header / Nav ============ */
+header.site{
+  position:sticky;top:0;z-index:50;
+  background:color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter:blur(14px) saturate(140%);
+  border-bottom:1px solid var(--border);
+}
+.nav-row{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;max-width:1120px;margin:0 auto;}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.5rem;letter-spacing:.02em;}
+.brand .mark{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:var(--font-num);font-weight:700;color:var(--gold-bright);font-size:.95rem;}
+nav.links{display:flex;gap:2px;align-items:center;}
+nav.links button{
+  background:none;border:none;color:var(--text-dim);font-size:.86rem;font-weight:600;
+  padding:9px 14px;border-radius:999px;transition:.25s;letter-spacing:.01em;
+}
+nav.links button:hover{color:var(--text);background:var(--surface-2);}
+nav.links button.active{color:var(--bg);background:var(--gold);}
+[data-theme="light"] nav.links button.active{color:#fff;}
+.nav-actions{display:flex;align-items:center;gap:10px;}
+.icon-btn{
+  width:38px;height:38px;border-radius:50%;border:1px solid var(--border-strong);
+  background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--gold-bright);
+  transition:.2s;
+}
+.icon-btn:hover{border-color:var(--gold);transform:translateY(-1px);}
+.hamburger{display:none;}
+
+/* ============ Page management ============ */
+.page{display:none;animation:fadein .5s ease;}
+.page.active{display:block;}
+@keyframes fadein{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+/* ============ Buttons ============ */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;
+  padding:13px 26px;border-radius:999px;font-weight:700;font-size:.92rem;border:1px solid transparent;
+  transition:.25s;letter-spacing:.01em;
+}
+.btn-gold{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#181205;}
+.btn-gold:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 10px 26px rgba(201,166,89,.28);}
+.btn-outline{background:transparent;border-color:var(--border-strong);color:var(--text);}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold-bright);}
+.btn-emerald{background:linear-gradient(135deg,var(--emerald-bright),var(--emerald));color:#06231a;}
+.btn-emerald:hover{filter:brightness(1.08);transform:translateY(-2px);}
+.btn-sm{padding:8px 16px;font-size:.8rem;}
+.btn[disabled]{opacity:.5;cursor:not-allowed;}
+
+/* ============ Hero ============ */
+.hero{padding:88px 0 60px;text-align:center;position:relative;}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--gold-bright);border:1px solid var(--border-strong);padding:7px 16px;border-radius:999px;margin-bottom:26px;
+}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--emerald-bright);}
+h1.hero-title{
+  font-family:var(--font-display);font-weight:700;font-size:clamp(2.6rem,6vw,4.6rem);line-height:1.06;letter-spacing:-.01em;
+  max-width:820px;margin:0 auto 22px;
+}
+h1.hero-title em{font-style:italic;color:var(--gold-bright);}
+.hero-sub{max-width:560px;margin:0 auto 38px;color:var(--text-dim);font-size:1.08rem;line-height:1.65;}
+.hero-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:64px;}
+
+/* Numeral wheel — signature element */
+.wheel-wrap{position:relative;width:340px;height:340px;margin:0 auto;}
+.wheel-wrap svg{width:100%;height:100%;overflow:visible;}
+.wheel-ring{fill:none;stroke:var(--border-strong);stroke-width:1;}
+.wheel-num{font-family:var(--font-num);font-weight:600;fill:var(--gold-bright);}
+.wheel-center{font-family:var(--font-display);font-style:italic;fill:var(--text-dim);font-size:13px;}
+.wheel-node{fill:var(--surface);stroke:var(--border-strong);stroke-width:1;transition:.3s;}
+.wheel-wrap.spin svg{animation:spin 60s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.wheel-wrap.spin .wheel-num,.wheel-wrap.spin .wheel-center{animation:spin-rev 60s linear infinite;}
+@keyframes spin-rev{to{transform:rotate(-360deg);}}
+
+/* ============ Cards / Grids ============ */
+.grid{display:grid;gap:20px;}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+@media(max-width:900px){.grid-3,.grid-4{grid-template-columns:repeat(2,1fr);} }
+@media(max-width:620px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+.card{
+  background:linear-gradient(180deg,var(--surface),var(--surface-2));
+  border:1px solid var(--border);border-radius:var(--radius);padding:26px;
+  transition:.3s;position:relative;overflow:hidden;
+}
+.card:hover{border-color:var(--border-strong);transform:translateY(-3px);box-shadow:var(--shadow);}
+.card .card-icon{
+  width:44px;height:44px;border-radius:50%;border:1px solid var(--border-strong);
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-num);font-weight:600;color:var(--gold-bright);margin-bottom:16px;
+}
+.card h3{font-family:var(--font-display);font-size:1.3rem;font-weight:700;margin-bottom:8px;}
+.card p{color:var(--text-dim);font-size:.92rem;line-height:1.6;}
+
+section{padding:64px 0;}
+.section-head{max-width:600px;margin:0 auto 40px;text-align:center;}
+.section-head h2{font-family:var(--font-display);font-size:clamp(1.8rem,3.4vw,2.5rem);font-weight:700;margin-bottom:10px;}
+.section-head p{color:var(--text-dim);font-size:1rem;}
+
+/* Stats */
+.stats-row{display:flex;justify-content:space-around;flex-wrap:wrap;gap:30px;padding:40px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.stat{text-align:center;}
+.stat .num{font-family:var(--font-num);font-size:2.6rem;font-weight:700;color:var(--gold-bright);}
+.stat .label{color:var(--text-dim);font-size:.82rem;text-transform:uppercase;letter-spacing:.1em;margin-top:4px;}
+
+/* Accordion (FAQ) */
+.accordion{max-width:720px;margin:0 auto;}
+.acc-item{border-bottom:1px solid var(--border);}
+.acc-q{width:100%;text-align:left;background:none;border:none;color:var(--text);padding:18px 4px;font-weight:600;font-size:1rem;display:flex;justify-content:space-between;align-items:center;}
+.acc-q .plus{color:var(--gold-bright);transition:.3s;font-size:1.3rem;}
+.acc-item.open .plus{transform:rotate(45deg);}
+.acc-a{max-height:0;overflow:hidden;transition:max-height .35s ease;color:var(--text-dim);font-size:.92rem;line-height:1.7;}
+.acc-a inner{display:block;padding:0 4px 18px;}
+
+/* Footer */
+footer.site{border-top:1px solid var(--border);padding:44px 0 30px;margin-top:40px;}
+.footer-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:24px;}
+.footer-links{display:flex;gap:22px;flex-wrap:wrap;color:var(--text-dim);font-size:.85rem;}
+.footer-links a:hover{color:var(--gold-bright);}
+.footer-bottom{margin-top:28px;padding-top:20px;border-top:1px solid var(--border);color:var(--text-dimmer);font-size:.78rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+
+/* ============ Forms ============ */
+.form-card{
+  background:linear-gradient(180deg,var(--surface),var(--surface-2));
+  border:1px solid var(--border);border-radius:var(--radius);padding:34px;box-shadow:var(--shadow);
+}
+.field{margin-bottom:18px;}
+.field label{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);margin-bottom:8px;font-weight:600;}
+.field input,.field select{
+  width:100%;padding:13px 15px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);
+  background:var(--bg-2);color:var(--text);font-size:.96rem;font-family:inherit;transition:.2s;
+}
+.field input:focus,.field select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,166,89,.15);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:560px){.field-row{grid-template-columns:1fr;}}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin-bottom:28px;flex-wrap:wrap;}
+.tab{padding:11px 18px;background:none;border:none;color:var(--text-dim);font-weight:600;font-size:.88rem;border-bottom:2px solid transparent;transition:.2s;}
+.tab.active{color:var(--gold-bright);border-color:var(--gold);}
+
+/* Number result cards */
+.numcard{
+  background:linear-gradient(180deg,var(--surface),var(--surface-2));border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;
+}
+.numcard-head{padding:22px 24px;display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--border);}
+.numcard-badge{
+  width:64px;height:64px;flex:none;border-radius:50%;border:1.5px solid var(--gold);
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-num);font-size:1.7rem;font-weight:700;color:var(--gold-bright);
+  background:radial-gradient(circle at 30% 30%, rgba(201,166,89,.16), transparent);
+}
+.numcard-badge.master{border-color:var(--emerald-bright);color:var(--emerald-bright);}
+.numcard-title{font-family:var(--font-display);font-size:1.3rem;font-weight:700;}
+.numcard-sub{color:var(--text-dim);font-size:.82rem;margin-top:2px;}
+.numcard-body{padding:20px 24px;}
+.numcard-body p{color:var(--text-dim);font-size:.92rem;line-height:1.68;margin-bottom:14px;}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.tag{font-size:.76rem;padding:5px 11px;border-radius:999px;border:1px solid var(--border-strong);color:var(--text-dim);}
+.tag.pos{border-color:rgba(79,169,138,.4);color:var(--emerald-bright);}
+.tag.neg{border-color:rgba(201,112,90,.4);color:var(--danger);}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.84rem;color:var(--text-dim);margin-bottom:14px;}
+.mini-grid b{color:var(--text);font-weight:600;}
+.disclaimer-note{font-size:.76rem;color:var(--text-dimmer);font-style:italic;border-top:1px solid var(--border);padding-top:12px;margin-top:4px;}
+
+/* Progress bars */
+.pbar-row{margin-bottom:16px;}
+.pbar-label{display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:6px;color:var(--text-dim);font-weight:600;}
+.pbar-track{height:9px;border-radius:999px;background:var(--bg-2);overflow:hidden;border:1px solid var(--border);}
+.pbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--emerald),var(--gold-bright));width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1);}
+
+/* Circular meter */
+.cmeter{position:relative;width:150px;height:150px;margin:0 auto;}
+.cmeter svg{transform:rotate(-90deg);}
+.cmeter .track{fill:none;stroke:var(--border);stroke-width:10;}
+.cmeter .fill{fill:none;stroke:var(--gold-bright);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1);}
+.cmeter .label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.cmeter .label .n{font-family:var(--font-num);font-size:1.9rem;font-weight:700;color:var(--gold-bright);}
+.cmeter .label .t{font-size:.68rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;}
+
+/* Report */
+.report-section{margin-bottom:22px;}
+.report-section h4{font-family:var(--font-display);font-size:1.15rem;color:var(--gold-bright);margin-bottom:8px;font-weight:700;}
+.report-section p{color:var(--text-dim);font-size:.92rem;line-height:1.72;}
+
+/* skeleton */
+.skeleton{background:linear-gradient(90deg,var(--surface) 25%,var(--surface-2) 37%,var(--surface) 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite;border-radius:var(--radius-sm);}
+@keyframes shimmer{0%{background-position:100% 0;}100%{background-position:0 0;}}
+
+/* Toast */
+#toast-host{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:10px;align-items:center;}
+.toast{
+  background:var(--surface-2);border:1px solid var(--border-strong);color:var(--text);padding:12px 20px;border-radius:999px;
+  font-size:.86rem;font-weight:600;box-shadow:var(--shadow);animation:toast-in .3s ease, toast-out .3s ease 2.5s forwards;
+  display:flex;align-items:center;gap:8px;
+}
+.toast .dot{width:7px;height:7px;border-radius:50%;background:var(--emerald-bright);}
+@keyframes toast-in{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+@keyframes toast-out{to{opacity:0;transform:translateY(6px);}}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:150;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);padding:30px;max-width:440px;width:100%;box-shadow:var(--shadow);}
+.modal h3{font-family:var(--font-display);font-size:1.4rem;margin-bottom:12px;}
+.modal p{color:var(--text-dim);font-size:.9rem;margin-bottom:20px;line-height:1.6;}
+
+/* Loading screen */
+#loading-screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;transition:opacity .5s ease, visibility .5s ease;}
+#loading-screen.hide{opacity:0;visibility:hidden;pointer-events:none;}
+.load-ring{width:64px;height:64px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--gold-bright);animation:spinload 1s linear infinite;}
+@keyframes spinload{to{transform:rotate(360deg);}}
+#loading-screen span{font-family:var(--font-display);font-style:italic;color:var(--text-dim);font-size:.95rem;letter-spacing:.03em;}
+
+/* Back to top / FAB */
+.fab-stack{position:fixed;bottom:24px;right:24px;z-index:80;display:flex;flex-direction:column;gap:12px;align-items:center;}
+.fab{
+  width:48px;height:48px;border-radius:50%;background:var(--gold);color:#181205;border:none;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(201,166,89,.35);transition:.25s;
+  opacity:0;transform:translateY(10px) scale(.9);pointer-events:none;
+}
+.fab.show{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
+.fab:hover{transform:translateY(-3px) scale(1.04);}
+
+/* Chart holder */
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+.chart-box h4{font-family:var(--font-display);font-size:1.05rem;margin-bottom:14px;color:var(--text);}
+canvas{max-width:100%;}
+
+/* Utility */
+.center{text-align:center;}
+.mt-40{margin-top:40px;}
+.muted{color:var(--text-dim);}
+.small{font-size:.8rem;}
+.divider{height:1px;background:var(--border);margin:34px 0;}
+.tooltip{position:relative;cursor:help;border-bottom:1px dashed var(--text-dimmer);}
+.tooltip:hover::after{
+  content:attr(data-tip);position:absolute;bottom:130%;left:50%;transform:translateX(-50%);
+  background:var(--surface-2);border:1px solid var(--border-strong);color:var(--text);padding:8px 12px;border-radius:8px;
+  font-size:.76rem;white-space:nowrap;box-shadow:var(--shadow);z-index:20;
+}
+.badge-chip{display:inline-block;font-size:.7rem;padding:4px 10px;border-radius:999px;background:rgba(201,166,89,.12);color:var(--gold-bright);border:1px solid var(--border-strong);font-weight:700;letter-spacing:.03em;}
+.result-empty{text-align:center;padding:70px 20px;color:var(--text-dimmer);}
+.result-empty .glyph{font-family:var(--font-num);font-size:3rem;color:var(--border-strong);margin-bottom:14px;}
+
+@media(max-width:860px){
+  nav.links{display:none;position:fixed;top:66px;left:0;right:0;background:var(--bg);flex-direction:column;padding:14px;border-bottom:1px solid var(--border);gap:6px;}
+  nav.links.open{display:flex;}
+  nav.links button{width:100%;text-align:left;}
+  .hamburger{display:flex;width:38px;height:38px;border-radius:50%;border:1px solid var(--border-strong);background:var(--surface);align-items:center;justify-content:center;color:var(--text);}
+  .wheel-wrap{width:260px;height:260px;}
+}
+</style>
+</head>
+<body data-theme="dark">
+
+<div id="loading-screen"><div class="load-ring"></div><span>Aligning the numbers…</span></div>
+
+<div class="bg-field" id="bgField"></div>
+
+<div class="app">
+  <header class="site">
+    <div class="nav-row">
+      <div class="brand"><span class="mark">∞</span> Arcanum</div>
+      <nav class="links" id="navLinks">
+        <button data-route="home" class="active">Home</button>
+        <button data-route="calculator">Calculator</button>
+        <button data-route="compatibility">Compatibility</button>
+        <button data-route="personalyear">Personal Year</button>
+        <button data-route="lucky">Lucky Details</button>
+        <button data-route="reports">Reports</button>
+        <button data-route="about">About</button>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeToggle" title="Toggle theme" aria-label="Toggle light and dark mode">◐</button>
+        <button class="hamburger" id="hamburger" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="pages">
+
+    <!-- ============ HOME ============ -->
+    <section class="page active" id="page-home">
+      <div class="container hero">
+        <div class="eyebrow"><span class="dot"></span> Pythagorean &amp; Chaldean systems</div>
+        <h1 class="hero-title">Discover the <em>architecture</em> of your name and birth date</h1>
+        <p class="hero-sub">Professional numerology calculator — life path, destiny, compatibility, and yearly guidance, grounded in traditional systems and presented with clarity.</p>
+        <div class="hero-actions">
+          <button class="btn btn-gold" data-route="calculator">Calculate Now</button>
+          <button class="btn btn-outline" data-route="compatibility">Check Compatibility</button>
+        </div>
+        <div class="wheel-wrap spin" id="heroWheel"></div>
+      </div>
+
+      <div class="container stats-row">
+        <div class="stat"><div class="num" data-count="12">0</div><div class="label">Core Numbers Mapped</div></div>
+        <div class="stat"><div class="num" data-count="9">0</div><div class="label">Calculators</div></div>
+        <div class="stat"><div class="num" data-count="20">0</div><div class="label">Report Sections</div></div>
+        <div class="stat"><div class="num" data-count="100">0</div><div class="label">% Client-side · Private</div></div>
+      </div>
+
+      <section>
+        <div class="container">
+          <div class="section-head">
+            <h2>Everything under one roof</h2>
+            <p>A full numerology workbench — from a single birth number to a complete relationship analysis.</p>
+          </div>
+          <div class="grid grid-3" id="homeCards"></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="container">
+          <div class="section-head"><h2>Frequently asked</h2></div>
+          <div class="accordion" id="faqList"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ CALCULATOR ============ -->
+    <section class="page" id="page-calculator">
+      <div class="container" style="padding-top:48px;">
+        <div class="section-head"><h2>Numerology Calculator</h2><p>Enter your details exactly as on your birth record for the most accurate reading.</p></div>
+        <div class="grid" style="grid-template-columns:380px 1fr;gap:28px;align-items:start;" id="calcLayout">
+          <div class="form-card">
+            <div class="field"><label>Full Name</label><input type="text" id="calcName" placeholder="e.g. Karan A Mehta" autocomplete="off"></div>
+            <div class="field"><label>Date of Birth</label><input type="date" id="calcDob"></div>
+            <div class="field-row">
+              <div class="field"><label>Gender (optional)</label>
+                <select id="calcGender"><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Non-binary</option></select>
+              </div>
+              <div class="field"><label>Country (optional)</label><input type="text" id="calcCountry" placeholder="India"></div>
+            </div>
+            <button class="btn btn-gold" style="width:100%;margin-top:6px;" id="calcBtn">Calculate</button>
+            <p class="small muted" style="margin-top:14px;">All calculations run locally in your browser. Nothing is uploaded.</p>
+          </div>
+          <div id="calcResults"><div class="result-empty"><div class="glyph">∗</div>Your core numbers will appear here once calculated.</div></div>
+        </div>
+
+        <div id="calcCharts" style="display:none;" class="mt-40">
+          <div class="divider"></div>
+          <div class="section-head"><h2>Visual Breakdown</h2></div>
+          <div class="grid grid-2">
+            <div class="chart-box"><h4>Personality Balance (Radar)</h4><canvas id="radarChart" height="260"></canvas></div>
+            <div class="chart-box"><h4>Core Number Spread (Bar)</h4><canvas id="barChart" height="260"></canvas></div>
+          </div>
+        </div>
+
+        <div id="calcReport" class="mt-40" style="display:none;">
+          <div class="divider"></div>
+          <div class="tabs" id="reportTabs"></div>
+          <div id="reportBody" class="form-card"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COMPATIBILITY ============ -->
+    <section class="page" id="page-compatibility">
+      <div class="container" style="padding-top:48px;">
+        <div class="section-head"><h2>Compatibility Analysis</h2><p>Compare two profiles across love, trust, finances, and long-term potential.</p></div>
+        <div class="grid grid-2" style="align-items:start;">
+          <div class="form-card">
+            <h3 style="font-family:var(--font-display);margin-bottom:16px;">Person A</h3>
+            <div class="field"><label>Name</label><input type="text" id="compNameA" placeholder="Person A"></div>
+            <div class="field"><label>Date of Birth</label><input type="date" id="compDobA"></div>
+          </div>
+          <div class="form-card">
+            <h3 style="font-family:var(--font-display);margin-bottom:16px;">Person B</h3>
+            <div class="field"><label>Name</label><input type="text" id="compNameB" placeholder="Person B"></div>
+            <div class="field"><label>Date of Birth</label><input type="date" id="compDobB"></div>
+          </div>
+        </div>
+        <div class="form-card mt-40">
+          <div class="field"><label>Relationship Type</label>
+            <select id="compType"><option>Love</option><option>Marriage</option><option>Friendship</option><option>Business Partner</option></select>
+          </div>
+          <button class="btn btn-emerald" id="compBtn" style="width:100%;">Calculate Compatibility</button>
+        </div>
+        <div id="compResults" class="mt-40"></div>
+      </div>
+    </section>
+
+    <!-- ============ PERSONAL YEAR ============ -->
+    <section class="page" id="page-personalyear">
+      <div class="container" style="padding-top:48px;">
+        <div class="section-head"><h2>Personal Year, Month &amp; Day</h2><p>Track the numerological cycle you are currently moving through.</p></div>
+        <div class="form-card" style="max-width:460px;margin:0 auto;">
+          <div class="field"><label>Date of Birth</label><input type="date" id="pyDob"></div>
+          <button class="btn btn-gold" id="pyBtn" style="width:100%;">Reveal My Cycle</button>
+        </div>
+        <div id="pyResults" class="mt-40"></div>
+      </div>
+    </section>
+
+    <!-- ============ LUCKY DETAILS ============ -->
+    <section class="page" id="page-lucky">
+      <div class="container" style="padding-top:48px;">
+        <div class="section-head"><h2>Lucky Details</h2><p>Derived from your Mulank (Birth Number). Calculate on the Calculator page first for personalised results.</p></div>
+        <div class="form-card" style="max-width:460px;margin:0 auto 30px;">
+          <div class="field"><label>Date of Birth</label><input type="date" id="luckyDob"></div>
+          <button class="btn btn-gold" id="luckyBtn" style="width:100%;">Show Lucky Details</button>
+        </div>
+        <div id="luckyResults"></div>
+      </div>
+    </section>
+
+    <!-- ============ REPORTS ============ -->
+    <section class="page" id="page-reports">
+      <div class="container" style="padding-top:48px;">
+        <div class="section-head"><h2>Your Report</h2><p>A consolidated, downloadable summary of everything calculated in this session.</p></div>
+        <div class="center" style="margin-bottom:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-gold btn-sm" id="reportPdfBtn">Download PDF</button>
+          <button class="btn btn-outline btn-sm" id="reportPrintBtn">Print</button>
+          <button class="btn btn-outline btn-sm" id="reportCopyBtn">Copy as Text</button>
+          <button class="btn btn-outline btn-sm" id="reportSaveBtn">Save Locally</button>
+        </div>
+        <div id="reportDoc" class="form-card"></div>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="page" id="page-about">
+      <div class="container" style="padding-top:48px;max-width:800px;">
+        <div class="section-head"><h2>About Numerology</h2></div>
+        <div id="aboutContent"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site">
+    <div class="container">
+      <div class="footer-row">
+        <div class="brand" style="font-size:1.2rem;"><span class="mark" style="width:28px;height:28px;font-size:.8rem;">∞</span> Arcanum</div>
+        <div class="footer-links">
+          <a href="#" data-modal="privacy">Privacy Policy</a>
+          <a href="#" data-modal="terms">Terms</a>
+          <a href="#" data-modal="disclaimer">Disclaimer</a>
+          <a href="#" data-modal="contact">Contact</a>
+          <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Arcanum Numerology. For educational and entertainment purposes.</span>
+        <span>v1.0.0</span>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<div class="fab-stack">
+  <button class="fab" id="fabTop" title="Back to top" aria-label="Back to top">↑</button>
+</div>
+
+<div id="toast-host"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+    <button class="btn btn-outline btn-sm" id="modalClose">Close</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   numerology.js — core calculation engine
+   ========================================================= */
+const LETTER_MAP = {
+  A:1,J:1,S:1, B:2,K:2,T:2, C:3,L:3,U:3, D:4,M:4,V:4, E:5,N:5,W:5,
+  F:6,O:6,X:6, G:7,P:7,Y:7, H:8,Q:8,Z:8, I:9,R:9
+};
+const VOWELS = ['A','E','I','O','U'];
+const MASTER = [11,22,33];
+
+function digitSum(n){ return String(Math.abs(n)).split('').reduce((a,d)=>a+Number(d),0); }
+
+function reduceNumber(n, keepMaster=true){
+  n = Math.abs(n);
+  while(n > 9){
+    if(keepMaster && MASTER.includes(n)) return n;
+    n = digitSum(n);
+  }
+  return n;
+}
+
+function karmicCheck(rawSum){
+  // Checks the raw (pre-reduction) sums for karmic debt markers
+  return [13,14,16,19].includes(rawSum);
+}
+
+function nameLetters(name){
+  return name.toUpperCase().replace(/[^A-Z]/g,'').split('');
+}
+
+function calcMulank(dob){ // Birth Number: day of month
+  const day = Number(dob.split('-')[2]);
+  return reduceNumber(day);
+}
+
+function calcBhagyank(dob){ // Life Path: full DOB digits
+  const digits = dob.replace(/-/g,'');
+  const raw = digitSum(Number(digits));
+  return { value: reduceNumber(Number(digitSum(Number(digits)))), karmic: karmicCheck(digitSum(Number(digits))) };
+}
+
+function sumLetters(letters){ return letters.reduce((a,l)=>a + (LETTER_MAP[l]||0), 0); }
+
+function calcDestiny(name){
+  const letters = nameLetters(name);
+  const raw = sumLetters(letters);
+  return { value: reduceNumber(raw), karmic: karmicCheck(digitSum(raw)) };
+}
+function calcSoulUrge(name){
+  const letters = nameLetters(name).filter(l=>VOWELS.includes(l));
+  const raw = sumLetters(letters);
+  return reduceNumber(raw);
+}
+function calcPersonality(name){
+  const letters = nameLetters(name).filter(l=>!VOWELS.includes(l));
+  const raw = sumLetters(letters);
+  return reduceNumber(raw);
+}
+function calcMaturity(lifePath, destiny){
+  return reduceNumber(lifePath + destiny);
+}
+function calcHiddenPassion(name){
+  const letters = nameLetters(name);
+  const counts = {};
+  letters.forEach(l=>{ const v = LETTER_MAP[l]; counts[v] = (counts[v]||0)+1; });
+  let best = 1, bestCount = 0;
+  Object.entries(counts).forEach(([k,v])=>{ if(v>bestCount){bestCount=v; best=Number(k);} });
+  return best;
+}
+function calcKarmicLessons(name){
+  const letters = nameLetters(name);
+  const present = new Set(letters.map(l=>LETTER_MAP[l]));
+  const missing = [1,2,3,4,5,6,7,8,9].filter(n=>!present.has(n));
+  return missing;
+}
+function calcCornerstoneCapstone(name){
+  const letters = nameLetters(name);
+  return { cornerstone: letters[0]||'-', capstone: letters[letters.length-1]||'-' };
+}
+function calcPersonalYear(dob, year){
+  const [y,m,d] = dob.split('-').map(Number);
+  return reduceNumber(digitSum(d) + digitSum(m) + digitSum(year));
+}
+function calcPersonalMonth(personalYear, month){
+  return reduceNumber(personalYear + digitSum(month));
+}
+function calcPersonalDay(personalMonth, day){
+  return reduceNumber(personalMonth + digitSum(day));
+}
+
+/* =========================================================
+   Number meaning database (1-9, 11, 22, 33)
+   ========================================================= */
+const NUMDATA = {
+  1:{planet:'Sun',element:'Fire',colors:['Gold','Orange','Red'],days:['Sunday','Monday'],gemstone:'Ruby',
+    careers:['Entrepreneur','Executive','Director','Politician','Inventor'],
+    strengths:['Independent','Natural leader','Decisive','Original','Ambitious'],
+    weaknesses:['Stubborn','Impatient','Domineering','Self-centered at times'],
+    essence:'leadership and originality', keyword:'The Leader'},
+  2:{planet:'Moon',element:'Water',colors:['White','Cream','Silver'],days:['Monday','Sunday'],gemstone:'Pearl',
+    careers:['Counsellor','Diplomat','Mediator','HR Specialist','Artist'],
+    strengths:['Diplomatic','Intuitive','Cooperative','Warm','Patient'],
+    weaknesses:['Over-sensitive','Indecisive','Dependent on approval'],
+    essence:'harmony and partnership', keyword:'The Peacemaker'},
+  3:{planet:'Jupiter',element:'Ether',colors:['Yellow','Lavender','Purple'],days:['Thursday'],gemstone:'Yellow Sapphire',
+    careers:['Writer','Performer','Teacher','Marketer','Designer'],
+    strengths:['Expressive','Creative','Optimistic','Charming','Sociable'],
+    weaknesses:['Scattered focus','Superficial at times','Over-talkative'],
+    essence:'expression and joy', keyword:'The Communicator'},
+  4:{planet:'Rahu / Uranus',element:'Earth',colors:['Blue','Grey','Brown'],days:['Sunday','Saturday'],gemstone:'Hessonite (Gomed)',
+    careers:['Engineer','Accountant','Project Manager','Architect','Analyst'],
+    strengths:['Disciplined','Reliable','Practical','Hardworking','Loyal'],
+    weaknesses:['Rigid','Overly cautious','Resistant to change'],
+    essence:'structure and diligence', keyword:'The Builder'},
+  5:{planet:'Mercury',element:'Air',colors:['Green','Turquoise','Light Grey'],days:['Wednesday'],gemstone:'Emerald',
+    careers:['Journalist','Sales','Travel Consultant','Entrepreneur','Public Relations'],
+    strengths:['Adaptable','Curious','Energetic','Persuasive','Freedom-loving'],
+    weaknesses:['Restless','Inconsistent','Impulsive'],
+    essence:'freedom and change', keyword:'The Explorer'},
+  6:{planet:'Venus',element:'Water',colors:['Blue','Pink','White'],days:['Friday'],gemstone:'Diamond',
+    careers:['Designer','Counsellor','Hospitality','Healthcare','Teacher'],
+    strengths:['Nurturing','Responsible','Aesthetic sense','Loyal','Fair'],
+    weaknesses:['Self-sacrificing','Controlling in relationships','Worrisome'],
+    essence:'care and responsibility', keyword:'The Nurturer'},
+  7:{planet:'Ketu / Neptune',element:'Water',colors:['Purple','Sea Green','White'],days:['Monday'],gemstone:"Cat's Eye",
+    careers:['Researcher','Scientist','Analyst','Spiritual Teacher','Philosopher'],
+    strengths:['Analytical','Introspective','Wise','Perceptive','Independent thinker'],
+    weaknesses:['Withdrawn','Overly critical','Secretive'],
+    essence:'analysis and inner wisdom', keyword:'The Seeker'},
+  8:{planet:'Saturn',element:'Earth',colors:['Black','Dark Blue','Grey'],days:['Saturday'],gemstone:'Blue Sapphire',
+    careers:['Business Owner','Banker','Judge','Real Estate','CFO'],
+    strengths:['Ambitious','Authoritative','Strategic','Resilient','Goal-oriented'],
+    weaknesses:['Workaholic tendencies','Materialistic focus','Impatient with delays'],
+    essence:'power and material mastery', keyword:'The Achiever'},
+  9:{planet:'Mars',element:'Fire',colors:['Red','Crimson','Coral'],days:['Tuesday'],gemstone:'Red Coral',
+    careers:['Humanitarian','Surgeon','Artist','Activist','Non-profit Leader'],
+    strengths:['Compassionate','Generous','Idealistic','Charismatic','Visionary'],
+    weaknesses:['Overly emotional','Prone to martyrdom','Impractical at times'],
+    essence:'compassion and completion', keyword:'The Humanitarian'},
+  11:{planet:'Neptune (Master)',element:'Air / Spirit',colors:['Silver','White','Sky Blue'],days:['Monday'],gemstone:'Moonstone',
+    careers:['Spiritual Teacher','Visionary Entrepreneur','Counsellor','Inventor','Artist'],
+    strengths:['Intuitive','Inspirational','Idealistic','Visionary','Sensitive to others'],
+    weaknesses:['Anxious','Highly strung','Impractical', 'Prone to self-doubt'],
+    essence:'intuition and inspiration', keyword:'The Illuminator', master:true},
+  22:{planet:'Uranus (Master)',element:'Earth / Spirit',colors:['Earth Brown','Gold','Deep Blue'],days:['Saturday'],gemstone:"Tiger's Eye",
+    careers:['Master Architect','Large-scale Entrepreneur','Statesman','Engineer','City Planner'],
+    strengths:['Visionary builder','Practical idealist','Powerful executor','Disciplined'],
+    weaknesses:['Overwhelmed by own ambition','Prone to burnout','Impatient with small tasks'],
+    essence:'large-scale manifestation', keyword:'The Master Builder', master:true},
+  33:{planet:'Venus (Master)',element:'Water / Spirit',colors:['Pale Pink','White','Gold'],days:['Friday'],gemstone:'Pink Tourmaline',
+    careers:['Healer','Spiritual Guide','Teacher of Teachers','Humanitarian Leader'],
+    strengths:['Selfless','Deeply compassionate','Nurturing on a global scale','Wise'],
+    weaknesses:['Self-neglecting','Prone to overwhelm','Perfectionistic'],
+    essence:'unconditional service', keyword:'The Master Healer', master:true}
+};
+
+function numMeta(n){ return NUMDATA[n] || NUMDATA[reduceNumber(n,false)]; }
+
+/* Report paragraph generator — composes readable prose from the number's traits */
+function buildReport(numbersObj, name){
+  const life = numMeta(numbersObj.bhagyank.value);
+  const dest = numMeta(numbersObj.destiny.value);
+  const soul = numMeta(numbersObj.soulUrge);
+  const pers = numMeta(numbersObj.personality);
+  const mul  = numMeta(numbersObj.mulank);
+
+  const s = (arr)=> arr.slice(0,3).join(', ').toLowerCase();
+
+  return {
+    overview: `${name ? name+"'s" : 'This'} numerology profile centers on Life Path ${numbersObj.bhagyank.value} (${life.keyword}), expressing through a Destiny of ${numbersObj.destiny.value} (${dest.keyword}). Together these numbers describe someone whose core journey is built around ${life.essence}, expressed outwardly through ${dest.essence}. The Soul Urge of ${numbersObj.soulUrge} reveals what genuinely motivates from within — ${soul.essence} — while others tend to first perceive a Personality Number ${numbersObj.personality} presence: ${s(pers.strengths)}.`,
+    core: `At the core, Life Path ${numbersObj.bhagyank.value} individuals are ${s(life.strengths)}. This number governs the lessons and gifts carried through the whole of life, and it leans naturally toward ${life.essence}. Left unchecked, the shadow side can surface as being ${s(life.weaknesses)} — worth watching for, not fearing.`,
+    leadership: `In leadership contexts, this profile draws on the ${life.keyword.toLowerCase()} archetype: ${s(life.strengths)}. Paired with a Destiny ${numbersObj.destiny.value} drive toward ${dest.essence}, the natural style is best suited to roles allowing real ownership rather than tightly scripted ones. The growth edge is tempering ${life.weaknesses[0].toLowerCase()} tendencies with patience for others' pace.`,
+    communication: `Expression Number ${numbersObj.destiny.value} shapes how ideas are communicated to the world — through ${dest.essence}. Combined with Personality ${numbersObj.personality}, the outward style tends to be ${s(pers.strengths)}, making first impressions ${pers.keyword === 'The Communicator' ? 'lively and talkative' : 'distinct and memorable'}.`,
+    emotional: `The Soul Urge Number ${numbersObj.soulUrge} governs the emotional undercurrent — a private need for ${soul.essence} that isn't always visible to others. When this need goes unmet, the weaknesses associated with ${soul.keyword} (${s(soul.weaknesses)}) tend to surface; when honoured, this number becomes a steady well of ${soul.strengths[0].toLowerCase()}.`,
+    learning: `Learning style follows the Life Path pattern: ${life.keyword === 'The Analyst' || numbersObj.bhagyank.value===7 ? 'independent, research-driven study suits best' : 'a mix of structured practice and real-world experimentation works best'}. Numbers associated with ${life.element} generally absorb information through ${numbersObj.bhagyank.value % 2 === 0 ? 'methodical repetition and structure' : 'direct experience and exploration'}.`,
+    career: `Well-suited fields include ${s(life.careers)} and ${s(dest.careers)}, reflecting both the life direction (${life.essence}) and outward expression (${dest.essence}). Environments that reward ${life.strengths[0].toLowerCase()} tend to bring out the best performance.`,
+    money: `Financially, Life Path ${numbersObj.bhagyank.value} tends toward a relationship with money shaped by ${life.essence} — meaning resources are usually gathered in service of a larger goal rather than for their own sake. The main caution is avoiding the weaknesses of ${s(life.weaknesses)} when it comes to financial decisions.`,
+    love: `In romance, the Soul Urge (${numbersObj.soulUrge}) governs what is truly wanted from a partner — ${soul.essence} — while the Personality Number (${numbersObj.personality}) shapes the impression made on a first date: someone who reads as ${s(pers.strengths)}.`,
+    marriage: `Long-term partnership works best with someone who understands the Life Path ${numbersObj.bhagyank.value} drive toward ${life.essence}. Compatibility improves considerably when a partner can meet both the visible Personality traits and the more private Soul Urge needs.`,
+    friendship: `As a friend, this profile brings ${s(life.strengths)} to the table. Friendships deepen fastest with people who appreciate directness over flattery, and who give room for the independent streak common to this Life Path.`,
+    family: `Within family life, the Birth Number (Mulank) ${numbersObj.mulank} colours day-to-day temperament: ${s(mul.strengths)}. Family bonds are strongest when there's mutual respect for personal space alongside consistent presence.`,
+    health: `General wellness tendencies (not a diagnosis) associated with this Life Path lean toward stress patterns from ${life.weaknesses[0].toLowerCase()}. Regular practices that channel ${life.element.toLowerCase()}-associated energy — movement, rest routines, or creative outlets — tend to support balance. Always consult a qualified medical professional for actual health concerns.`,
+    spiritual: `Spiritually, the path points toward ${life.essence}, with the Soul Urge ${numbersObj.soulUrge} indicating that real fulfilment comes through ${soul.essence}${dest.master ? '. The Master vibration present in this profile suggests an unusually direct spiritual calling' : ''}.`,
+    strengths: s(life.strengths)+', '+s(dest.strengths),
+    weaknesses: s(life.weaknesses)+', '+s(dest.weaknesses),
+    lifeLessons: `The recurring lesson of Life Path ${numbersObj.bhagyank.value} is learning to embody ${life.essence} without falling into ${life.weaknesses[0].toLowerCase()}. Karmic Lessons drawn from the missing letters in the full name point to additional areas for growth (see the Name Report tab).`,
+    futureOpportunities: `Opportunities open most readily in fields touching ${s(life.careers)}, particularly during personal years that resonate numerically with the Life Path or Destiny number.`,
+    challenges: `The clearest challenge is moving through ${s(life.weaknesses)} without letting it derail the underlying gifts of ${s(life.strengths)}.`,
+    dailyHabits: `Small daily habits that support this profile: a short routine oriented around ${life.element.toLowerCase()} (e.g. structured planning for Earth numbers, movement for Fire numbers, reflection for Water numbers, conversation or learning for Air numbers), worn or surrounded by tones of ${life.colors[0].toLowerCase()}.`,
+    motivational: `Numbers describe tendencies, not destiny. The Life Path ${numbersObj.bhagyank.value} energy is a compass, not a cage — the daily choices made in its light are what truly shape the outcome.`
+  };
+}
+
+/* =========================================================
+   Compatibility engine
+   ========================================================= */
+function compatibilityScore(numA, numB){
+  const diff = (a,b)=> {
+    const d = Math.abs(a-b);
+    const capped = Math.min(d, 9-d+ (d>9?0:0));
+    return Math.max(0, 100 - capped*11);
+  };
+  const lifePath = diff(numA.bhagyank.value, numB.bhagyank.value);
+  const birth = diff(numA.mulank, numB.mulank);
+  const destiny = diff(numA.destiny.value, numB.destiny.value);
+  const soul = diff(numA.soulUrge, numB.soulUrge);
+  const personality = diff(numA.personality, numB.personality);
+  const overall = Math.round(lifePath*0.30 + birth*0.25 + destiny*0.20 + soul*0.15 + personality*0.10);
+  return { lifePath, birth, destiny, soul, personality, overall };
+}
+
+/* =========================================================
+   Lucky details from Mulank
+   ========================================================= */
+function luckyDetails(mulank){
+  const meta = numMeta(mulank);
+  const luckyNumbers = Array.from(new Set([mulank, reduceNumber(mulank*2), reduceNumber(mulank+3), reduceNumber(mulank*3)])).slice(0,4);
+  const directions = {1:'East',2:'North-West',3:'North-East',4:'South',5:'North',6:'South-East',7:'West',8:'South-West',9:'East',11:'North',22:'South',33:'South-East'};
+  return {
+    numbers: luckyNumbers, colors: meta.colors, days: meta.days, direction: directions[mulank]||'East',
+    planet: meta.planet, element: meta.element, careers: meta.careers, gemstone: meta.gemstone,
+    dates: luckyNumbers.map(n=> n<=31? n : n+9).filter(n=>n<=31),
+    months: luckyNumbers.map(n=> ((n-1)%12)+1)
+  };
+}
+</script>
+
+<script>
+/* =========================================================
+   theme.js
+   ========================================================= */
+const Theme = {
+  init(){
+    const saved = localStorage.getItem('arcanum_theme') || 'dark';
+    document.body.setAttribute('data-theme', saved);
+    document.getElementById('themeToggle').textContent = saved==='dark' ? '◐' : '◑';
+  },
+  toggle(){
+    const cur = document.body.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.body.setAttribute('data-theme', next);
+    localStorage.setItem('arcanum_theme', next);
+    document.getElementById('themeToggle').textContent = next==='dark' ? '◐' : '◑';
+  }
+};
+
+/* =========================================================
+   storage.js
+   ========================================================= */
+const Store = {
+  get(key, fallback){ try{ const v = localStorage.getItem('arcanum_'+key); return v? JSON.parse(v): fallback; }catch(e){ return fallback; } },
+  set(key, val){ try{ localStorage.setItem('arcanum_'+key, JSON.stringify(val)); }catch(e){} }
+};
+
+/* =========================================================
+   utils.js
+   ========================================================= */
+function toast(msg){
+  const host = document.getElementById('toast-host');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span class="dot"></span>${msg}`;
+  host.appendChild(el);
+  setTimeout(()=> el.remove(), 3000);
+}
+function openModal(title, body){
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').textContent = body;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('show'); }
+function animateCount(el, target, duration=1400){
+  const start = performance.now();
+  function step(now){
+    const p = Math.min(1, (now-start)/duration);
+    el.textContent = Math.round(target * (1 - Math.pow(1-p,3)));
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+const DISCLAIMER = "This application is intended for educational and entertainment purposes based on traditional numerology systems. Numerology is not scientifically proven and should not be used as the sole basis for important personal, financial, legal, or medical decisions.";
+const GEM_DISCLAIMER = "Gemstone recommendations are based on traditional belief systems and should not be treated as medical or financial advice.";
+
+/* =========================================================
+   router / main.js
+   ========================================================= */
+const Router = {
+  go(route){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    const target = document.getElementById('page-'+route);
+    if(target) target.classList.add('active');
+    document.querySelectorAll('nav.links button').forEach(b=> b.classList.toggle('active', b.dataset.route===route));
+    document.getElementById('navLinks').classList.remove('open');
+    window.scrollTo({top:0, behavior:'smooth'});
+    location.hash = route;
+  }
+};
+
+document.addEventListener('click', (e)=>{
+  const btn = e.target.closest('[data-route]');
+  if(btn){ Router.go(btn.dataset.route); }
+  const modalTrigger = e.target.closest('[data-modal]');
+  if(modalTrigger){
+    e.preventDefault();
+    const map = {
+      privacy:['Privacy Policy','All calculations happen locally in your browser. No personal data (names, birth dates) is ever transmitted to a server. Local Storage is used only to remember your theme preference and recent results on this device.'],
+      terms:['Terms of Use','Arcanum is provided as-is for educational and entertainment purposes. By using this application you agree that its numerological interpretations are traditional in nature and not professional advice of any kind.'],
+      disclaimer:['Disclaimer', DISCLAIMER + ' ' + GEM_DISCLAIMER],
+      contact:['Contact','For feedback or questions about this demo application, reach out via the GitHub repository link in the footer.']
+    };
+    const [t,b] = map[modalTrigger.dataset.modal] || ['Notice','No details available.'];
+    openModal(t,b);
+  }
+});
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', (e)=>{ if(e.target.id==='modalOverlay') closeModal(); });
+document.getElementById('themeToggle').addEventListener('click', Theme.toggle);
+document.getElementById('hamburger').addEventListener('click', ()=> document.getElementById('navLinks').classList.toggle('open'));
+
+/* Back to top */
+const fabTop = document.getElementById('fabTop');
+window.addEventListener('scroll', ()=>{ fabTop.classList.toggle('show', window.scrollY>400); });
+fabTop.addEventListener('click', ()=> window.scrollTo({top:0,behavior:'smooth'}));
+
+/* Background particles + wheel */
+function buildBackground(){
+  const field = document.getElementById('bgField');
+  field.innerHTML = `<div class="bg-glow g1"></div><div class="bg-glow g2"></div>`;
+  for(let i=0;i<24;i++){
+    const p = document.createElement('div');
+    p.className='particle';
+    p.style.left = Math.random()*100+'%';
+    p.style.bottom = (-10-Math.random()*20)+'px';
+    p.style.animationDuration = (10+Math.random()*10)+'s';
+    p.style.animationDelay = (Math.random()*10)+'s';
+    field.appendChild(p);
+  }
+}
+function buildWheel(containerId, size=340){
+  const c = document.getElementById(containerId);
+  if(!c) return;
+  const r = size/2 - 44;
+  const cx = size/2, cy = size/2;
+  let nodes = '';
+  for(let i=1;i<=9;i++){
+    const angle = (i/9)*2*Math.PI - Math.PI/2;
+    const x = cx + r*Math.cos(angle);
+    const y = cy + r*Math.sin(angle);
+    nodes += `<circle class="wheel-node" cx="${x}" cy="${y}" r="22"></circle>
+      <text class="wheel-num" x="${x}" y="${y+6}" text-anchor="middle" font-size="17">${i}</text>`;
+  }
+  c.innerHTML = `<svg viewBox="0 0 ${size} ${size}">
+    <circle class="wheel-ring" cx="${cx}" cy="${cy}" r="${r}"></circle>
+    <circle class="wheel-ring" cx="${cx}" cy="${cy}" r="${r-40}" opacity="0.5"></circle>
+    ${nodes}
+    <text class="wheel-center" x="${cx}" y="${cy}" text-anchor="middle">know thyself</text>
+  </svg>`;
+}
+
+/* Home cards + FAQ content */
+const HOME_CARDS = [
+  {icon:'1-9', title:'Core Number Suite', text:'Mulank, Bhagyank, Destiny, Soul Urge, Personality, Maturity and Karmic Debt — all in one calculation.'},
+  {icon:'♡', title:'Compatibility Engine', text:'Weighted comparison across Life Path, Birth, Destiny, Soul Urge and Personality numbers.'},
+  {icon:'◐', title:'Personal Cycles', text:'Track your current Personal Year, Month and Day with tailored guidance.'},
+  {icon:'✦', title:'Lucky Details', text:'Numbers, colors, days, direction, gemstone and careers aligned to your birth number.'},
+  {icon:'▤', title:'Downloadable Reports', text:'Export a complete, print-ready PDF report of every calculation in your session.'},
+  {icon:'∴', title:'Extra Calculators', text:'Business, baby, vehicle, house, mobile, username and email numerology — all included.'}
+];
+const FAQS = [
+  ['What is a Mulank?','The Mulank, or Birth Number, is derived purely from the day of the month you were born, reduced to a single digit. It reflects your innate, surface-level personality.'],
+  ['What is a Bhagyank?','The Bhagyank, or Life Path Number, is calculated from your complete date of birth. It is considered the most important number in a numerology chart, describing your broader life direction.'],
+  ['What are Master Numbers?','11, 22 and 33 are considered Master Numbers in most traditional systems. They are typically not reduced further, as they are believed to carry heightened potential and intensity.'],
+  ['What is a Karmic Debt Number?','Karmic Debt Numbers (13, 14, 16, 19) appear in intermediate calculation steps before final reduction, and are traditionally associated with lessons carried over from the past.'],
+  ['Is numerology scientifically proven?','No. Numerology is a traditional belief system with roots in Pythagorean and Chaldean philosophy. It has not been scientifically validated and should be treated as a tool for reflection rather than fact.'],
+  ['Is my data stored anywhere?','No. All calculations run entirely in your browser. Only your theme preference and session results are kept in Local Storage on your own device.']
+];
+function renderHome(){
+  document.getElementById('homeCards').innerHTML = HOME_CARDS.map(c=>`
+    <div class="card"><div class="card-icon">${c.icon}</div><h3>${c.title}</h3><p>${c.text}</p></div>`).join('');
+  document.getElementById('faqList').innerHTML = FAQS.map((f,i)=>`
+    <div class="acc-item" data-i="${i}">
+      <button class="acc-q">${f[0]} <span class="plus">+</span></button>
+      <div class="acc-a"><inner>${f[1]}</inner></div>
+    </div>`).join('');
+  document.querySelectorAll('.acc-q').forEach(q=>{
+    q.addEventListener('click', ()=>{
+      const item = q.closest('.acc-item');
+      const body = item.querySelector('.acc-a');
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.acc-item').forEach(i=>{ i.classList.remove('open'); i.querySelector('.acc-a').style.maxHeight=null; });
+      if(!isOpen){ item.classList.add('open'); body.style.maxHeight = body.scrollHeight+20+'px'; }
+    });
+  });
+  document.querySelectorAll('.stat .num').forEach(el=>{
+    const target = Number(el.dataset.count);
+    animateCount(el, target);
+  });
+}
+
+const ABOUT_HTML = `
+  <div class="card" style="margin-bottom:20px;"><h3>A Brief History</h3><p>Numerology traces back thousands of years across Babylonian, Hebrew, Egyptian, Greek and Indian traditions, each assigning symbolic meaning to numbers. Two systems dominate modern practice: the Pythagorean and the Chaldean.</p></div>
+  <div class="grid grid-2" style="margin-bottom:20px;">
+    <div class="card"><h3>Pythagorean Numerology</h3><p>Attributed to the Greek philosopher Pythagoras, this system assigns numbers 1–9 sequentially to the alphabet and is the most widely used system in the Western world, including in this application.</p></div>
+    <div class="card"><h3>Chaldean Numerology</h3><p>An older system originating in ancient Babylon, Chaldean numerology assigns numbers based on the vibration of each letter rather than sequential order, and treats 11 and 22 as sacred numbers.</p></div>
+  </div>
+  <div class="grid grid-2" style="margin-bottom:20px;">
+    <div class="card"><h3>What is Mulank?</h3><p>The Mulank, or Birth/Driver Number, comes purely from the day of birth reduced to a single digit. It represents the personality others see on the surface.</p></div>
+    <div class="card"><h3>What is Bhagyank?</h3><p>The Bhagyank, or Life Path/Destiny Number, is derived from the entire date of birth. It is often considered the most significant number, outlining broad life direction and purpose.</p></div>
+  </div>
+  <div class="grid grid-2" style="margin-bottom:20px;">
+    <div class="card"><h3>Master Numbers</h3><p>11, 22 and 33 are traditionally left unreduced, believed to carry amplified potential alongside amplified challenges — intuition (11), large-scale building (22) and selfless service (33).</p></div>
+    <div class="card"><h3>Karmic Numbers</h3><p>13, 14, 16 and 19 appearing at intermediate steps of a calculation are traditionally read as Karmic Debt Numbers — lessons believed to be carried forward for further growth.</p></div>
+  </div>
+  <div class="card"><p class="small muted">${DISCLAIMER}</p></div>
+`;
+
+/* =========================================================
+   calculator.js
+   ========================================================= */
+let lastCalc = Store.get('lastCalc', null);
+let currentReport = null;
+
+function computeAll(name, dob){
+  const bhagyank = calcBhagyank(dob);
+  const destiny = calcDestiny(name);
+  const mulank = calcMulank(dob);
+  const soulUrge = calcSoulUrge(name);
+  const personality = calcPersonality(name);
+  const maturity = calcMaturity(bhagyank.value, destiny.value);
+  const hiddenPassion = calcHiddenPassion(name);
+  const karmicLessons = calcKarmicLessons(name);
+  const cc = calcCornerstoneCapstone(name);
+  const masters = [bhagyank.value, destiny.value, mulank, soulUrge, personality].filter(n=>MASTER.includes(n));
+  return { name, dob, bhagyank, destiny, mulank, soulUrge, personality, maturity, hiddenPassion, karmicLessons, cornerstone:cc.cornerstone, capstone:cc.capstone, masters };
+}
+
+function numCardHTML(title, sub, value, isMaster){
+  const meta = numMeta(value);
+  return `<div class="numcard">
+    <div class="numcard-head">
+      <div class="numcard-badge ${isMaster?'master':''}">${value}</div>
+      <div><div class="numcard-title">${title}</div><div class="numcard-sub">${sub}</div></div>
+    </div>
+    <div class="numcard-body">
+      <div class="mini-grid">
+        <div><b>Planet:</b> ${meta.planet}</div><div><b>Element:</b> ${meta.element}</div>
+        <div><b>Gemstone:</b> ${meta.gemstone}</div><div><b>Lucky Days:</b> ${meta.days.join(', ')}</div>
+      </div>
+      <p>${meta.keyword} — resonates with ${meta.essence}.</p>
+      <div class="tagrow">${meta.strengths.map(s=>`<span class="tag pos">${s}</span>`).join('')}</div>
+      <div class="tagrow">${meta.weaknesses.map(s=>`<span class="tag neg">${s}</span>`).join('')}</div>
+      <div class="mini-grid"><div><b>Careers:</b> ${meta.careers.slice(0,3).join(', ')}</div><div><b>Colors:</b> ${meta.colors.join(', ')}</div></div>
+      <div class="disclaimer-note">${GEM_DISCLAIMER}</div>
+    </div>
+  </div>`;
+}
+
+function renderCalcResults(data){
+  const wrap = document.getElementById('calcResults');
+  wrap.innerHTML = `<div class="grid grid-2" id="numCardGrid"></div>`;
+  const grid = document.getElementById('numCardGrid');
+  grid.innerHTML = [
+    numCardHTML('Mulank','Birth Number', data.mulank, MASTER.includes(data.mulank)),
+    numCardHTML('Bhagyank','Life Path Number'+(data.bhagyank.karmic?' · Karmic Debt':''), data.bhagyank.value, MASTER.includes(data.bhagyank.value)),
+    numCardHTML('Destiny Number','Expression Number'+(data.destiny.karmic?' · Karmic Debt':''), data.destiny.value, MASTER.includes(data.destiny.value)),
+    numCardHTML('Soul Urge Number','Inner motivation', data.soulUrge, MASTER.includes(data.soulUrge)),
+    numCardHTML('Personality Number','Outer impression', data.personality, MASTER.includes(data.personality)),
+    numCardHTML('Maturity Number','Later-life synthesis', data.maturity, MASTER.includes(data.maturity)),
+  ].join('');
+  if(data.masters.length){
+    grid.insertAdjacentHTML('afterbegin', `<div class="card" style="grid-column:1/-1;border-color:var(--emerald-bright);"><span class="badge-chip">Master Number Detected</span><p style="margin-top:10px;">This profile carries the amplified vibration of ${data.masters.join(', ')}. Master numbers indicate heightened potential paired with heightened responsibility.</p></div>`);
+  }
+  document.getElementById('calcCharts').style.display='block';
+  document.getElementById('calcReport').style.display='block';
+  renderCharts(data);
+  renderReportTabs(data);
+  toast('Calculation complete');
+}
+
+let radarChartInst, barChartInst;
+function renderCharts(data){
+  const ctx1 = document.getElementById('radarChart');
+  const ctx2 = document.getElementById('barChart');
+  if(radarChartInst) radarChartInst.destroy();
+  if(barChartInst) barChartInst.destroy();
+  const styleVars = getComputedStyle(document.body);
+  const gold = styleVars.getPropertyValue('--gold-bright').trim();
+  const emerald = styleVars.getPropertyValue('--emerald-bright').trim();
+  const gridColor = styleVars.getPropertyValue('--border').trim();
+  const textColor = styleVars.getPropertyValue('--text-dim').trim();
+
+  radarChartInst = new Chart(ctx1, {
+    type:'radar',
+    data:{ labels:['Mulank','Bhagyank','Destiny','Soul Urge','Personality','Maturity'],
+      datasets:[{ label:'Value', data:[data.mulank,data.bhagyank.value,data.destiny.value,data.soulUrge,data.personality,data.maturity],
+        backgroundColor:'rgba(201,166,89,0.18)', borderColor:gold, pointBackgroundColor:gold }]},
+    options:{ scales:{ r:{ suggestedMin:0, suggestedMax:22, ticks:{color:textColor, backdropColor:'transparent'}, grid:{color:gridColor}, angleLines:{color:gridColor}, pointLabels:{color:textColor} } },
+      plugins:{legend:{display:false}} }
+  });
+  barChartInst = new Chart(ctx2, {
+    type:'bar',
+    data:{ labels:['Mulank','Bhagyank','Destiny','Soul Urge','Personality','Maturity'],
+      datasets:[{ label:'Value', data:[data.mulank,data.bhagyank.value,data.destiny.value,data.soulUrge,data.personality,data.maturity],
+        backgroundColor:[gold,emerald,gold,emerald,gold,emerald], borderRadius:6 }]},
+    options:{ scales:{ x:{ ticks:{color:textColor}, grid:{display:false} }, y:{ ticks:{color:textColor}, grid:{color:gridColor} } },
+      plugins:{legend:{display:false}} }
+  });
+}
+
+const REPORT_TABS = [
+  ['overview','Overview'],['core','Core Personality'],['leadership','Leadership'],['communication','Communication'],
+  ['emotional','Emotional Nature'],['learning','Learning Style'],['career','Career'],['money','Money'],['love','Love'],
+  ['marriage','Marriage'],['friendship','Friendship'],['family','Family'],['health','Health Tendencies'],
+  ['spiritual','Spiritual Growth'],['lifeLessons','Life Lessons'],['futureOpportunities','Opportunities'],
+  ['challenges','Challenges'],['dailyHabits','Daily Habits'],['motivational','Motivation']
+];
+function renderReportTabs(data){
+  currentReport = buildReport(data, data.name);
+  const tabsEl = document.getElementById('reportTabs');
+  tabsEl.innerHTML = REPORT_TABS.map((t,i)=>`<button class="tab ${i===0?'active':''}" data-key="${t[0]}">${t[1]}</button>`).join('');
+  const body = document.getElementById('reportBody');
+  function show(key){
+    const label = REPORT_TABS.find(t=>t[0]===key)[1];
+    body.innerHTML = `<div class="report-section"><h4>${label}</h4><p>${currentReport[key]}</p></div>`;
+  }
+  show('overview');
+  tabsEl.querySelectorAll('.tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      tabsEl.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      show(btn.dataset.key);
+    });
+  });
+}
+
+document.getElementById('calcBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('calcName').value.trim();
+  const dob = document.getElementById('calcDob').value;
+  if(!name || !dob){ toast('Please enter both name and date of birth'); return; }
+  const data = computeAll(name, dob);
+  lastCalc = data;
+  Store.set('lastCalc', data);
+  renderCalcResults(data);
+  document.getElementById('luckyDob').value = dob;
+  document.getElementById('pyDob').value = dob;
+});
+
+/* =========================================================
+   compatibility.js
+   ========================================================= */
+function pbar(label, value){
+  return `<div class="pbar-row"><div class="pbar-label"><span>${label}</span><span>${value}%</span></div>
+    <div class="pbar-track"><div class="pbar-fill" data-target="${value}"></div></div></div>`;
+}
+function explainScore(label, val){
+  if(val>=80) return `${label} compatibility is excellent — numbers align closely with minimal friction.`;
+  if(val>=60) return `${label} compatibility is solid, with some differences that add balance rather than conflict.`;
+  if(val>=40) return `${label} compatibility is moderate — conscious effort will smooth over the gaps.`;
+  return `${label} compatibility is challenging on paper; awareness of the difference is the first step to bridging it.`;
+}
+document.getElementById('compBtn').addEventListener('click', ()=>{
+  const nameA = document.getElementById('compNameA').value.trim() || 'Person A';
+  const dobA = document.getElementById('compDobA').value;
+  const nameB = document.getElementById('compNameB').value.trim() || 'Person B';
+  const dobB = document.getElementById('compDobB').value;
+  const type = document.getElementById('compType').value;
+  if(!dobA || !dobB){ toast('Please enter both dates of birth'); return; }
+  const dataA = computeAll(nameA, dobA);
+  const dataB = computeAll(nameB, dobB);
+  const score = compatibilityScore(dataA, dataB);
+  Store.set('lastCompat', {nameA,nameB,type,score});
+
+  const extra = {
+    communication: Math.round((score.destiny+score.personality)/2),
+    trust: Math.round((score.lifePath+score.soul)/2),
+    loyalty: Math.round((score.birth+score.lifePath)/2),
+    financial: Math.round((score.lifePath+score.destiny)/2),
+    family: Math.round((score.birth+score.soul)/2),
+    conflict: Math.round((score.personality+score.lifePath)/2),
+    emotional: Math.round((score.soul+score.destiny)/2),
+    longterm: Math.round((score.overall+score.lifePath)/2)
+  };
+
+  const wrap = document.getElementById('compResults');
+  wrap.innerHTML = `
+    <div class="grid grid-2" style="margin-bottom:24px;">
+      <div class="form-card center">
+        <div class="cmeter" id="compMeter"></div>
+        <h3 style="font-family:var(--font-display);margin-top:14px;">${nameA} &amp; ${nameB}</h3>
+        <p class="muted small">${type} Compatibility · Overall Score</p>
+      </div>
+      <div class="form-card">
+        ${pbar('Love / Affinity', score.overall)}
+        ${pbar('Communication', extra.communication)}
+        ${pbar('Trust', extra.trust)}
+        ${pbar('Loyalty', extra.loyalty)}
+        ${pbar('Financial Compatibility', extra.financial)}
+        ${pbar('Family Compatibility', extra.family)}
+        ${pbar('Conflict Resolution', extra.conflict)}
+        ${pbar('Emotional Connection', extra.emotional)}
+        ${pbar('Long-Term Potential', extra.longterm)}
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card"><h3>Life Path Match (30%)</h3><p>${explainScore('Life Path', score.lifePath)}</p></div>
+      <div class="card"><h3>Birth Number Match (25%)</h3><p>${explainScore('Birth Number', score.birth)}</p></div>
+      <div class="card"><h3>Destiny Match (20%)</h3><p>${explainScore('Destiny', score.destiny)}</p></div>
+      <div class="card"><h3>Soul Urge Match (15%)</h3><p>${explainScore('Soul Urge', score.soul)}</p></div>
+      <div class="card"><h3>Personality Match (10%)</h3><p>${explainScore('Personality', score.personality)}</p></div>
+      <div class="card"><h3>Long-Term Potential</h3><p>${explainScore('Long-term', extra.longterm)}</p></div>
+    </div>
+    <p class="small muted center mt-40">Compatibility scores are based on numerology traditions and are intended for personal interest and reflection rather than scientific prediction.</p>
+  `;
+  buildMeter('compMeter', score.overall, 'Overall');
+  setTimeout(()=> wrap.querySelectorAll('.pbar-fill').forEach(f=> f.style.width = f.dataset.target+'%'), 60);
+  toast('Compatibility calculated');
+});
+
+function buildMeter(id, value, label){
+  const el = document.getElementById(id);
+  const r = 62, c = 2*Math.PI*r;
+  el.innerHTML = `<svg width="150" height="150" viewBox="0 0 150 150">
+      <circle class="track" cx="75" cy="75" r="${r}"></circle>
+      <circle class="fill" cx="75" cy="75" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c}"></circle>
+    </svg>
+    <div class="label"><span class="n">${value}%</span><span class="t">${label}</span></div>`;
+  requestAnimationFrame(()=>{
+    const fill = el.querySelector('.fill');
+    fill.style.strokeDashoffset = c - (value/100)*c;
+  });
+}
+
+/* =========================================================
+   Personal Year page
+   ========================================================= */
+document.getElementById('pyBtn').addEventListener('click', ()=>{
+  const dob = document.getElementById('pyDob').value;
+  if(!dob){ toast('Please enter your date of birth'); return; }
+  const today = new Date();
+  const py = calcPersonalYear(dob, today.getFullYear());
+  const pm = calcPersonalMonth(py, today.getMonth()+1);
+  const pd = calcPersonalDay(pm, today.getDate());
+  const metaY = numMeta(py), metaM = numMeta(pm), metaD = numMeta(pd);
+  const guide = (n, meta, scope)=> `A ${scope} of ${meta.essence}. Best activities lean toward ${meta.careers.slice(0,2).join(' and ').toLowerCase()}-adjacent pursuits and anything that channels ${meta.strengths[0].toLowerCase()}. Avoid leaning too hard into ${meta.weaknesses[0].toLowerCase()}.`;
+  document.getElementById('pyResults').innerHTML = `
+    <div class="grid grid-3">
+      <div class="numcard"><div class="numcard-head"><div class="numcard-badge">${py}</div><div><div class="numcard-title">Personal Year</div><div class="numcard-sub">${metaY.keyword}</div></div></div>
+        <div class="numcard-body"><p>${guide(py,metaY,'year')}</p>
+        <div class="tagrow"><span class="tag pos">Opportunity: ${metaY.strengths[0]}</span><span class="tag neg">Watch: ${metaY.weaknesses[0]}</span></div></div></div>
+      <div class="numcard"><div class="numcard-head"><div class="numcard-badge">${pm}</div><div><div class="numcard-title">Personal Month</div><div class="numcard-sub">${metaM.keyword}</div></div></div>
+        <div class="numcard-body"><p>${guide(pm,metaM,'month')}</p>
+        <div class="tagrow"><span class="tag pos">Opportunity: ${metaM.strengths[0]}</span><span class="tag neg">Watch: ${metaM.weaknesses[0]}</span></div></div></div>
+      <div class="numcard"><div class="numcard-head"><div class="numcard-badge">${pd}</div><div><div class="numcard-title">Personal Day</div><div class="numcard-sub">${metaD.keyword}</div></div></div>
+        <div class="numcard-body"><p>${guide(pd,metaD,'day')}</p>
+        <div class="tagrow"><span class="tag pos">Opportunity: ${metaD.strengths[0]}</span><span class="tag neg">Watch: ${metaD.weaknesses[0]}</span></div></div></div>
+    </div>
+    <div class="card mt-40"><h3>Motivational Guidance</h3><p>Your Personal Year ${py} is a ${py<=3?'foundational':py<=6?'building':'harvest or transitional'} phase in the classic nine-year cycle. Use the Personal Month and Day layers to fine-tune timing for important decisions, while remembering the year sets the overarching theme.</p></div>
+  `;
+  Store.set('lastPY', {py,pm,pd,dob});
+  toast('Personal cycle revealed');
+});
+
+/* =========================================================
+   Lucky Details page
+   ========================================================= */
+document.getElementById('luckyBtn').addEventListener('click', ()=>{
+  const dob = document.getElementById('luckyDob').value;
+  if(!dob){ toast('Please enter your date of birth'); return; }
+  const mulank = calcMulank(dob);
+  const ld = luckyDetails(mulank);
+  Store.set('lastLucky', {mulank, dob});
+  document.getElementById('luckyResults').innerHTML = `
+    <div class="grid grid-4">
+      <div class="card"><h3>Lucky Numbers</h3><p>${ld.numbers.join(', ')}</p></div>
+      <div class="card"><h3>Lucky Colors</h3><p>${ld.colors.join(', ')}</p></div>
+      <div class="card"><h3>Lucky Days</h3><p>${ld.days.join(', ')}</p></div>
+      <div class="card"><h3>Lucky Direction</h3><p>${ld.direction}</p></div>
+      <div class="card"><h3>Ruling Planet</h3><p>${ld.planet}</p></div>
+      <div class="card"><h3>Element</h3><p>${ld.element}</p></div>
+      <div class="card"><h3>Lucky Careers</h3><p>${ld.careers.slice(0,4).join(', ')}</p></div>
+      <div class="card"><h3>Lucky Gemstone</h3><p>${ld.gemstone}</p></div>
+      <div class="card"><h3>Lucky Dates (Monthly)</h3><p>${ld.dates.join(', ')}</p></div>
+      <div class="card"><h3>Lucky Months</h3><p>${ld.months.join(', ')}</p></div>
+    </div>
+    <p class="small muted center mt-40">${GEM_DISCLAIMER}</p>
+  `;
+  toast('Lucky details ready');
+});
+
+/* =========================================================
+   report.js
+   ========================================================= */
+function buildReportDoc(){
+  const data = Store.get('lastCalc', null);
+  const compat = Store.get('lastCompat', null);
+  const py = Store.get('lastPY', null);
+  const lucky = Store.get('lastLucky', null);
+  const box = document.getElementById('reportDoc');
+  if(!data){
+    box.innerHTML = `<div class="result-empty"><div class="glyph">▤</div>No calculations yet this session. Visit the Calculator page first.</div>`;
+    return;
+  }
+  const rep = buildReport(data, data.name);
+  box.innerHTML = `
+    <div class="center" style="margin-bottom:24px;">
+      <span class="badge-chip">Numerology Report</span>
+      <h2 style="font-family:var(--font-display);margin:12px 0 4px;">${data.name}</h2>
+      <p class="muted small">Date of Birth: ${data.dob}</p>
+    </div>
+    <div class="grid grid-3" style="margin-bottom:26px;">
+      <div class="card"><h3>${data.mulank}</h3><p class="small muted">Mulank</p></div>
+      <div class="card"><h3>${data.bhagyank.value}</h3><p class="small muted">Bhagyank</p></div>
+      <div class="card"><h3>${data.destiny.value}</h3><p class="small muted">Destiny</p></div>
+      <div class="card"><h3>${data.soulUrge}</h3><p class="small muted">Soul Urge</p></div>
+      <div class="card"><h3>${data.personality}</h3><p class="small muted">Personality</p></div>
+      <div class="card"><h3>${data.maturity}</h3><p class="small muted">Maturity</p></div>
+    </div>
+    <div class="report-section"><h4>Summary</h4><p>${rep.overview}</p></div>
+    <div class="report-section"><h4>Strengths</h4><p>${rep.strengths}</p></div>
+    <div class="report-section"><h4>Weaknesses</h4><p>${rep.weaknesses}</p></div>
+    <div class="report-section"><h4>Career</h4><p>${rep.career}</p></div>
+    <div class="report-section"><h4>Love &amp; Relationships</h4><p>${rep.love}</p></div>
+    ${lucky? `<div class="report-section"><h4>Lucky Details</h4><p>Numbers: ${luckyDetails(lucky.mulank).numbers.join(', ')} · Colors: ${luckyDetails(lucky.mulank).colors.join(', ')} · Gemstone: ${luckyDetails(lucky.mulank).gemstone}</p></div>` : ''}
+    ${py? `<div class="report-section"><h4>Personal Year</h4><p>Personal Year ${py.py}, Personal Month ${py.pm}, Personal Day ${py.pd}.</p></div>` : ''}
+    ${compat? `<div class="report-section"><h4>Compatibility (${compat.nameA} &amp; ${compat.nameB})</h4><p>${compat.type} compatibility scored ${compat.score.overall}% overall.</p></div>` : ''}
+    <div class="divider"></div>
+    <p class="small muted">${DISCLAIMER}</p>
+  `;
+}
+document.getElementById('reportPrintBtn').addEventListener('click', ()=> window.print());
+document.getElementById('reportCopyBtn').addEventListener('click', ()=>{
+  const text = document.getElementById('reportDoc').innerText;
+  navigator.clipboard.writeText(text).then(()=> toast('Report copied to clipboard'));
+});
+document.getElementById('reportSaveBtn').addEventListener('click', ()=>{
+  const data = Store.get('lastCalc', null);
+  if(!data){ toast('Nothing to save yet'); return; }
+  const saved = Store.get('savedReports', []);
+  saved.push({ name:data.name, dob:data.dob, savedAt:new Date().toISOString() });
+  Store.set('savedReports', saved);
+  toast('Report saved locally');
+});
+document.getElementById('reportPdfBtn').addEventListener('click', ()=>{
+  const el = document.getElementById('reportDoc');
+  toast('Preparing PDF…');
+  html2canvas(el, {backgroundColor:getComputedStyle(document.body).getPropertyValue('--surface') || '#131829', scale:2}).then(canvas=>{
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p','pt','a4');
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const imgHeight = canvas.height * pageWidth / canvas.width;
+    let heightLeft = imgHeight, position = 0;
+    const imgData = canvas.toDataURL('image/png');
+    pdf.addImage(imgData, 'PNG', 0, position, pageWidth, imgHeight);
+    heightLeft -= pdf.internal.pageSize.getHeight();
+    while(heightLeft > 0){
+      position = heightLeft - imgHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, 'PNG', 0, position, pageWidth, imgHeight);
+      heightLeft -= pdf.internal.pageSize.getHeight();
+    }
+    pdf.save('numerology-report.pdf');
+    toast('PDF downloaded');
+  }).catch(()=> toast('PDF export failed — try Print instead'));
+});
+
+/* =========================================================
+   Init
+   ========================================================= */
+function init(){
+  Theme.init();
+  buildBackground();
+  buildWheel('heroWheel');
+  renderHome();
+  document.getElementById('aboutContent').innerHTML = ABOUT_HTML;
+
+  document.querySelectorAll('nav.links button').forEach(b=> b.addEventListener('click', ()=>{}));
+
+  const hash = location.hash.replace('#','');
+  if(hash) Router.go(hash);
+
+  window.addEventListener('hashchange', ()=>{
+    const h = location.hash.replace('#','');
+    if(h) Router.go(h);
+  });
+
+  document.querySelector('[data-route="reports"]')?.addEventListener('click', buildReportDoc);
+  document.querySelectorAll('[data-route="reports"]').forEach(b=> b.addEventListener('click', buildReportDoc));
+
+  if(lastCalc){
+    document.getElementById('calcName').value = lastCalc.name;
+    document.getElementById('calcDob').value = lastCalc.dob;
+  }
+
+  setTimeout(()=> document.getElementById('loading-screen').classList.add('hide'), 700);
+}
+init();
+</script>
+</body>
+</html>
